@@ -1,0 +1,13 @@
+name: shiyi
+services:
+  shiyi:
+    build: .
+    ports:
+      - "${PORT:-8080}:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
