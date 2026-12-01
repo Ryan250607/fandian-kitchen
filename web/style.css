@@ -43,13 +43,129 @@
   .brand-wordmark { font-size:23px }
 }
 
-/* Small kitchen still life beside the weekly meal plan. */
-.plan-header {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center}
-.plan-header .outline-button {white-space:nowrap}
-.kitchen-decor {display:block;width:128px;height:74px;margin-block:-6px;pointer-events:none}
-.kitchen-decor canvas {display:block;width:100%;height:100%;visibility:hidden}
-.kitchen-decor.decor-ready canvas {visibility:visible}
-@media (max-width:700px) {
-  .plan-header {gap:6px}
-  .kitchen-decor {width:clamp(44px,17vw,70px);height:clamp(30px,11vw,45px);margin:0}
+/* Full-bleed kitchen cover. The photograph is also the WebGL fallback. */
+:root {
+  --cover-inset: clamp(28px, 6vw, 108px);
+  --cover-cream: #fff5df;
+  --cover-rule: rgb(255 244 220 / 30%);
+  --cover-serif: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+}
+main {max-width:none; padding:0 0 32px}
+.header {
+  position:absolute; inset:0 0 auto; z-index:2; max-width:none;
+  padding: max(20px, env(safe-area-inset-top)) var(--cover-inset) 18px;
+  color:var(--cover-cream); border:0;
+}
+.header::after {
+  content:""; position:absolute; bottom:0; left:var(--cover-inset); right:var(--cover-inset);
+  height:1px; background:var(--cover-rule)
+}
+.header .brand {gap:11px}
+.header .brand-logo {
+  width:48px; height:48px; border-radius:50%; border-color:var(--cover-rule);
+  background:rgb(19 24 15 / 60%); box-shadow:none
+}
+.header .brand-wordmark {color:var(--cover-cream); font:700 27px/1 var(--cover-serif); letter-spacing:.11em}
+.header .brand-wordmark small {color:#e0d6be; font:400 12px/1.2 -apple-system, sans-serif; letter-spacing:.12em}
+.header nav {margin-left:auto; gap:clamp(12px,2.6vw,44px)}
+.header .nav-link {color:#eee7d7; font-size:14px}
+.header .nav-link.active {color:#fff7e4}
+.header .nav-link.active::after {background:#edba77; height:1px; width:100%; left:0}
+.cover-date {margin-left:16px; padding-left:22px; border-left:1px solid var(--cover-rule); color:#e7deca; font-size:13px; letter-spacing:.06em; white-space:nowrap}
+.kitchen-hero {
+  isolation:isolate; position:relative; overflow:hidden; color:var(--cover-cream);
+  background:#151810; display:flex; min-height:620px; min-height:clamp(610px, 89svh, 980px)
+}
+.cover-scene, .cover-scene picture, .cover-scene img, .cover-scene canvas {
+  position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none
+}
+.cover-scene {z-index:-2; transform-origin:72% 38%; transition:transform 1.05s cubic-bezier(.22,.65,.2,1)}
+.cover-scene img {object-fit:cover; object-position:center}
+.cover-scene canvas {visibility:hidden}
+.cover-scene.rendered canvas {visibility:visible}
+.kitchen-hero::before, .kitchen-hero::after {
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none
+}
+.kitchen-hero::before {
+  background:linear-gradient(180deg,#080b07a3,transparent 23%,transparent 76%,#090c08c4)
+}
+.kitchen-hero::after {
+  background:linear-gradient(90deg,#0b100bc2 0%,#0e150c94 24%,#10170d26 49%,transparent 75%);
+  transition:opacity .65s ease
+}
+.cover-inner {
+  width:100%; display:flex; flex-direction:column; justify-content:flex-end;
+  padding:130px var(--cover-inset) 0;
+}
+.kitchen-copy {margin:auto 0; padding:24px 0}
+.kitchen-copy h1 {
+  margin:0; font:600 clamp(68px, 7.3vw, 122px)/1.14 var(--cover-serif);
+  letter-spacing:-.055em; text-shadow:0 2px 28px #0b0e073b
+}
+.kitchen-copy h1 span {color:#f1c491}
+.kitchen-actions {display:flex; align-items:center; gap:24px; margin-top:clamp(25px,4.3vh,48px)}
+.kitchen-actions button, .cover-focus {
+  display:inline-flex; min-height:46px; align-items:center; justify-content:center; gap:10px;
+  border:0; font:inherit; font-size:15px; cursor:pointer
+}
+.cover-primary {padding:0 22px; border-radius:3px; background:#ffe9c6; color:#262318; font-weight:600!important}
+.cover-primary:hover {background:#fff6e4}
+.cover-primary .icon {width:17px; height:17px}
+.cover-secondary {position:relative; background:none; color:var(--cover-cream); padding:0 2px}
+.cover-secondary::after {content:""; position:absolute; left:2px; right:2px; bottom:7px; height:1px; background:#d5c6a4}
+.cover-foot {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-top:1px solid var(--cover-rule); min-height:65px
+}
+.cover-foot p {display:flex; align-items:center; gap:14px; margin:0; font:500 16px/1.4 var(--cover-serif); letter-spacing:.07em}
+.cover-foot p span {color:#ebcfaa; padding-right:14px; border-right:1px solid var(--cover-rule); font:400 12px/1 -apple-system,sans-serif; letter-spacing:.14em}
+.cover-focus {background:none; color:var(--cover-cream); padding:0 2px 0 8px; font-size:13px}
+.cover-focus[hidden] {display:none}
+.focus-mark {
+  width:17px; height:17px; position:relative; border-radius:50%; border:1px solid currentColor;
+}
+.focus-mark::after {content:""; position:absolute; inset:4px; border:1px solid currentColor; border-radius:50%}
+.kitchen-hero.is-close .cover-scene {transform:scale(1.3)}
+.kitchen-hero.is-close::after {opacity:0}
+.kitchen-hero.is-close .kitchen-copy {visibility:hidden}
+.kitchen-hero.is-close .focus-mark::after {inset:7px 3px; border-width:1px 0 0; border-radius:0}
+#week-plan {scroll-margin-top:16px; outline:none}
+.dashboard {max-width:1340px; margin:auto; padding:clamp(32px,4vw,68px) clamp(24px,4vw,66px)}
+.plan-header h2 {font-family:var(--cover-serif); font-weight:700; font-size:clamp(26px,2.3vw,36px)}
+@media(max-width:900px) {
+  .header nav {gap:12px}
+  .header .nav-link {gap:5px}
+  .cover-date {padding-left:12px; margin-left:2px}
+}
+@media(max-width:700px) {
+  :root {--cover-inset:22px}
+  main {padding-bottom:94px}
+  .header {padding-top:max(14px,env(safe-area-inset-top)); padding-bottom:12px}
+  .header .brand-logo {width:44px;height:44px}
+  .header .brand-wordmark {font-size:24px}
+  .header .brand-wordmark small {font-size:11px}
+  .cover-date {border:0; padding:0; font-size:12px}
+  .kitchen-hero {min-height:540px; min-height:clamp(535px,calc(92svh - 68px),820px)}
+  .cover-inner {padding-top:100px}
+  .kitchen-copy {margin:auto 0 0; padding:24px 0}
+  .kitchen-copy h1 {font-size:clamp(44px,12.8vw,78px); line-height:1.1}
+  .kitchen-actions {margin-top:18px; gap:22px}
+  .cover-foot {min-height:52px}
+  .cover-foot p {font-size:15px; gap:10px}
+  .cover-foot p span {padding-right:10px}
+  .cover-scene {transform-origin:67% 29%}
+  .kitchen-hero::before {background:linear-gradient(180deg,#080c0896,transparent 20%,transparent 52%,#080d0955 70%,#0c100bf2)}
+  .kitchen-hero::after {background:linear-gradient(10deg,#0c100bd4 6%,#10160e9c 29%,transparent 57%)}
+  .dashboard {padding:30px 18px 0}
+  .mobile-nav button {min-height:44px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .kitchen-hero {min-height:455px}
+  .cover-inner {padding-top:77px}
+  .kitchen-copy {margin:auto 0;padding:16px 0}
+  .kitchen-copy h1 {font-size:50px}
+  .kitchen-actions {margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .cover-scene, .kitchen-hero::after {transition:none}
 }

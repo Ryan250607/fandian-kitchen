@@ -54,6 +54,9 @@ function dateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1)
 const chinaParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
 const datePart=t=>chinaParts.find(x=>x.type===t).value;
 const today=new Date(+datePart('year'),+datePart('month')-1,+datePart('day'),12);
+const coverDate = document.getElementById('cover-date');
+coverDate.dateTime = dateKey(today);
+coverDate.textContent = new Intl.DateTimeFormat('zh-CN', {month:'long', day:'numeric', weekday:'long'}).format(today);
 const monday=new Date(today);monday.setDate(today.getDate()-((today.getDay()+6)%7));
 let selected=dateKey(today);const days=Array.from({length:7},(_,n)=>{let d=new Date(monday);d.setDate(d.getDate()+n);return d;});
 function dayState(key = selected) {
@@ -195,6 +198,14 @@ function shoppingText() {
   return lines.join('\n');
 }
 document.addEventListener('click',async e=>{let el=e.target.closest('button');if(!el)return;
+ if (el.dataset.action === 'today') {
+   selected = dateKey(today);
+   render();
+   const plan = $('week-plan');
+   plan.focus({preventScroll:true});
+   plan.scrollIntoView({block:'start'});
+   return;
+ }
  if(el.dataset.day){selected=el.dataset.day;render();save();return;}
  if(el.dataset.check){let kind=el.dataset.check,d=dayState();d.done[kind]=!d.done[kind];d.omit[kind]=false;save();render();return;}
  if(el.dataset.detail){detailModal(el.dataset.detail);return;}

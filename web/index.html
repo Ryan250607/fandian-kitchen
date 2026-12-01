@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#315b42"><meta name="description" content="简单、适量、买得到的每日饮食计划。"><title>饭点 · 我的小厨房</title><link rel="icon" href="assets/fandian.png" type="image/png"><link rel="apple-touch-icon" href="assets/fandian.png"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="fridge.js" defer></script><script type="module" src="brand.js"></script><script type="module" src="kitchen-decor.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#151810"><meta name="description" content="简单、适量、买得到的每日饮食计划。"><title>饭点 · 我的小厨房</title><link rel="icon" href="assets/fandian.png" type="image/png"><link rel="apple-touch-icon" href="assets/fandian.png"><link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="fridge.js" defer></script><script type="module" src="brand.js"></script><script type="module" src="kitchen-decor.js"></script>
 </head>
 <body>
 <header class="header"><div class="brand">
@@ -10,15 +10,39 @@
     <canvas class="brand-canvas" aria-hidden="true"></canvas>
   </button>
   <a class="brand-wordmark" href="#" aria-label="饭点首页">饭点<small>我的小厨房</small></a>
-</div><nav aria-label="主要导航"><button class="nav-link active" data-action="home"><span data-icon="calendar"></span>每日计划</button><button class="nav-link" data-action="shopping"><span data-icon="bag"></span>采购清单</button><button class="nav-link" data-action="profile"><span data-icon="user"></span>我的偏好</button></nav></header>
+</div><nav aria-label="主要导航"><button class="nav-link active" data-action="home"><span data-icon="calendar"></span>每日计划</button><button class="nav-link" data-action="shopping"><span data-icon="bag"></span>采购清单</button><button class="nav-link" data-action="profile"><span data-icon="user"></span>我的偏好</button></nav><time class="cover-date" id="cover-date"></time></header>
 <main>
+<section class="kitchen-hero" aria-labelledby="kitchen-title">
+  <div class="cover-scene" aria-hidden="true">
+    <picture>
+      <source media="(max-width: 700px) and (orientation: portrait)" srcset="assets/hongshao-portrait.webp">
+      <img src="assets/hongshao-wide.webp" width="1536" height="1024" alt="" fetchpriority="high">
+    </picture>
+    <canvas></canvas>
+  </div>
+  <div class="cover-inner">
+    <div class="kitchen-copy">
+      <h1 id="kitchen-title">今天<span>，</span><br>做顿好饭<span>。</span></h1>
+      <div class="kitchen-actions">
+        <button class="cover-primary" type="button" data-action="today"><span data-icon="calendar"></span>看今天的餐单</button>
+        <button class="cover-secondary" type="button" data-fridge="open">打开冰箱</button>
+      </div>
+    </div>
+    <div class="cover-foot">
+      <p><span>封面菜</span>香菇红烧鸡饭</p>
+      <button class="cover-focus" type="button" id="cover-focus" aria-pressed="false" hidden>
+        <span class="focus-mark" aria-hidden="true"></span><span class="focus-label">看菜品特写</span>
+      </button>
+    </div>
+  </div>
+</section>
 <div class="dashboard">
 <aside class="sidebar">
 <section class="profile-card"><div class="section-top"><span class="eyebrow">你的身体档案</span><button class="icon-button" data-action="profile" aria-label="编辑身体档案"><span data-icon="edit"></span></button></div><div class="measurements"><div><strong id="height-value">174</strong><span>身高 / cm</span></div><i></i><div><strong id="weight-value">55</strong><span>体重 / kg</span></div></div><div class="bmi-heading"><span>当前 BMI</span><span id="bmi-status" class="status">偏瘦</span></div><div class="bmi-number" id="bmi-value">18.2</div><div class="bmi-bar"><b id="bmi-marker"></b></div><div class="bmi-labels"><span>偏瘦</span><span>18.5 正常 24</span><span>偏高</span></div><p id="bmi-advice" class="profile-advice">先把每一餐吃规律，适当加餐，慢慢增加营养摄入。</p><small class="muted">成人 BMI 仅作筛查参考，不代表完整健康状况。</small></section>
 <section class="preference-card"><div class="section-top"><h3>按你的习惯来</h3><span data-icon="leaf"></span></div><div class="preference-item"><span class="pref-icon">☀</span><div>早餐安排<small id="breakfast-label">省时、好买，随时可调整</small></div></div><div class="preference-item"><span class="pref-icon">♧</span><div>水果温和优先<small>按天轮换，也可以固定一种</small></div></div><div class="preference-item"><span class="pref-icon">◷</span><div>吃不下就分次<small>水果和小食不用跟正餐一起吃</small></div></div><button class="text-button" data-action="profile">调整我的偏好 <span data-icon="sliders"></span></button></section>
 <section class="soft-note"><span data-icon="heart"></span><p>吃饭不是任务。<br>慢慢来，舒服最重要。</p></section>
 </aside>
-<div class="plan-column"><section class="plan-header"><div><p class="eyebrow" id="month-label"></p><h2>这周做什么菜</h2></div><span class="kitchen-decor" aria-hidden="true"><canvas></canvas></span><button class="outline-button" data-action="shopping"><span data-icon="bag"></span>采购清单</button></section><div id="week-days" class="week-days" aria-label="选择本周日期"></div><button class="fridge-entry" data-fridge="open"><b>我的冰箱</b><span id="fridge-summary">查看库存与到期提醒</span></button><div class="day-toolbar"><div><h3 id="day-title">今天的餐单</h3></div><button class="text-button" data-action="refresh"><span data-icon="refresh"></span>换一套搭配</button></div><div id="meal-list" class="meal-list"></div><section class="nutrition-strip"><div class="nutrition-lead"><span data-icon="chart"></span><div>当天营养估算<small>食材常见值粗估，非热量处方</small></div></div><div class="nutrition-values"><div><strong id="total-kcal">0</strong><span>千卡</span></div><div><strong id="total-protein">0</strong><span>蛋白质 / g</span></div><div><strong id="total-veg">0</strong><span>蔬菜 / g</span></div><div><strong id="total-fruit">0</strong><span>水果 / g</span></div></div><p id="nutrition-note"></p></section><section class="daily-tip"><span class="tip-icon">✦</span><div><strong>今天的小提醒</strong><p>坚果一小把就好，选原味；水果分两次吃。吃饱就先停下，不必一次吃完。</p></div></section><footer><span class="footer-brand">饭点 <small>· 我的小厨房</small></span><button class="text-button" data-action="sources">搭配依据与说明 <span data-icon="info"></span></button></footer></div>
+<div class="plan-column"><section class="plan-header" id="week-plan" tabindex="-1"><div><p class="eyebrow" id="month-label"></p><h2>这周做什么菜</h2></div><button class="outline-button" data-action="shopping"><span data-icon="bag"></span>采购清单</button></section><div id="week-days" class="week-days" aria-label="选择本周日期"></div><button class="fridge-entry" data-fridge="open"><b>我的冰箱</b><span id="fridge-summary">查看库存与到期提醒</span></button><div class="day-toolbar"><div><h3 id="day-title">今天的餐单</h3></div><button class="text-button" data-action="refresh"><span data-icon="refresh"></span>换一套搭配</button></div><div id="meal-list" class="meal-list"></div><section class="nutrition-strip"><div class="nutrition-lead"><span data-icon="chart"></span><div>当天营养估算<small>食材常见值粗估，非热量处方</small></div></div><div class="nutrition-values"><div><strong id="total-kcal">0</strong><span>千卡</span></div><div><strong id="total-protein">0</strong><span>蛋白质 / g</span></div><div><strong id="total-veg">0</strong><span>蔬菜 / g</span></div><div><strong id="total-fruit">0</strong><span>水果 / g</span></div></div><p id="nutrition-note"></p></section><section class="daily-tip"><span class="tip-icon">✦</span><div><strong>今天的小提醒</strong><p>坚果一小把就好，选原味；水果分两次吃。吃饱就先停下，不必一次吃完。</p></div></section><footer><span class="footer-brand">饭点 <small>· 我的小厨房</small></span><button class="text-button" data-action="sources">搭配依据与说明 <span data-icon="info"></span></button></footer></div>
 </div></main>
 <nav class="mobile-nav" aria-label="手机导航"><button class="active" data-action="home"><span data-icon="calendar"></span>每日计划</button><button data-action="shopping"><span data-icon="bag"></span>采购清单</button><button data-action="profile"><span data-icon="user"></span>我的偏好</button></nav>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title"></h2></div><button class="icon-button" data-action="close" aria-label="关闭弹窗"><span data-icon="close"></span></button></div><div id="modal-content"></div></dialog><div id="toast" role="status" aria-live="polite"></div>
