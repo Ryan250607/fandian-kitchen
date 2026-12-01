@@ -11,3 +11,22 @@ services:
       - /var/run
     security_opt:
       - no-new-privileges:true
+    depends_on:
+      inventory:
+        condition: service_healthy
+  inventory:
+    build: ./server
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - fridge-data:/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/fridge', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+volumes:
+  fridge-data:

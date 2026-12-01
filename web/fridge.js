@@ -4,9 +4,79 @@
   const calendar = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
   let screen = '';
 
+  let items = [];
+  let ready = false;
+  let busy = false;
+  let loading = null;
+  let syncMessage = '正在读取库存…';
+
   function stock() {
-    const data = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    return data.sort((a,b) => a.until.localeCompare(b.until));
+    return [...items].sort((a,b) => a.until.localeCompare(b.until));
+  }
+
+  async function request(path, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch('/api/fridge' + path, {
+        method: body ? 'POST' : 'GET',
+        headers: {'Content-Type':'application/json'},
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const error = new Error(result.error || '库存同步失败');
+        error.items = result.items;
+        throw error;
+      }
+      return result.items;
+    } finally { clearTimeout(timeout); }
+  }
+
+  async function sync() {
+    if (busy) return;
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        let legacy = [];
+        let legacyReadable = true;
+        try { legacy = JSON.parse(localStorage.getItem(storageKey) || '[]'); }
+        catch { legacyReadable = false; }
+        if (!Array.isArray(legacy)) { legacy = []; legacyReadable = false; }
+        items = await request(legacy.length ? '/import' : '', legacy.length ? {items:legacy} : undefined);
+        ready = true;
+        syncMessage = legacyReadable ? '已同步到我的厨房' : '已同步，旧记录读取失败，请保留浏览器数据';
+        if (legacyReadable) {
+          try { localStorage.removeItem(storageKey); } catch { /* Server import is idempotent. */ }
+        }
+      } catch {
+        syncMessage = '连接失败，请检查网络后重试';
+      } finally {
+        loading = null;
+        refresh();
+      }
+    })();
+    return loading;
+  }
+
+  async function persist(path, item) {
+    if (busy) return false;
+    if (loading) await loading;
+    busy = true;
+    try {
+      items = await request(path, item);
+      syncMessage = '已同步到我的厨房';
+      refresh();
+      return true;
+    } catch (error) {
+      if (error.items) items = error.items;
+      syncMessage = '保存未完成，请重试';
+      refresh();
+      alert(error.items ? error.message : '无法确认保存成功，请检查网络后重试。');
+      return false;
+    } finally { busy = false; }
   }
 
   function daysLeft(item) {
@@ -57,7 +127,7 @@
     if (overdue) warnings.push(overdue + ' 项已过提醒日');
     if (soon) warnings.push(soon + ' 项近期需检查');
     const summary = $('fridge-summary');
-    summary.textContent = warnings.join(' · ') || (items.length ? items.length + ' 项库存' : '登记剩菜和食材');
+    summary.textContent = !ready ? syncMessage : warnings.join(' · ') || (items.length ? items.length + ' 项库存' : '登记剩菜和食材');
     summary.classList.toggle('stock-warning', !!warnings.length);
   }
 
@@ -77,18 +147,18 @@
       <span class="stock-date ${daysLeft(item)<0?'late':daysLeft(item)<=3?'soon':''}">${badge(item)}</span>
       <div class="stock-actions"><button data-edit-stock="${esc(item.id)}">编辑</button>
       <button data-finish-stock="${esc(item.id)}">${daysLeft(item)<0?'已清理':'已用完'}</button></div></article>`).join('');
-    openModal('我的冰箱', `<button class="primary-button" data-fridge="add">＋ 登记食材或剩菜</button>
+    openModal('我的冰箱', `<p class="detail-meta" role="status">${esc(syncMessage)} <button class="text-button" data-fridge="sync">刷新</button></p><button class="primary-button" data-fridge="add" ${!ready?'disabled':''}>＋ 登记食材或剩菜</button>
       <section id="fridge-list" aria-label="冰箱库存">
-        ${rows || '<p class="detail-meta">这里还没有记录。</p>'}
+        ${rows || (ready ? '<p class="detail-meta">这里还没有记录。</p>' : '')}
       </section>`);
   }
 
   function form(item) {
     screen = 'form';
     const today = calendar.format(new Date());
-    const current = item || {name:'',amount:''};
+    const current = item || {name:'',amount:'1'};
     const storedOn = current.storedOn || today;
-    openModal(item?'编辑库存':'登记食材或剩菜', `<form id="stock-form" data-id="${esc(item?.id || '')}">
+    openModal(item?'编辑库存':'登记食材或剩菜', `<form id="stock-form" data-id="${esc(item?.id || '')}" data-version="${item?.version || 0}">
       <label class="field">食材或菜名<input name="name" required maxlength="60" placeholder="例如：番茄炒蛋" value="${esc(current.name)}"></label>
       <label class="field">还剩多少<input name="amount" required maxlength="40" placeholder="半盒、1 小碗、200 克…" value="${esc(current.amount)}"></label>
       <p class="detail-meta" id="stock-estimate" aria-live="polite"></p>
@@ -111,34 +181,29 @@
     preview();
   }
 
-  function persist(items) {
-    try { localStorage.setItem(storageKey, JSON.stringify(items)); }
-    catch { alert('浏览器无法保存冰箱记录，请检查网站存储空间。'); return false; }
-    updateSummary();
-    return true;
-  }
-
-  document.addEventListener('click', event => {
+  document.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button) return;
     const {fridge,editStock,finishStock} = button.dataset;
-    if (fridge==='open') view();
+    if (fridge==='open') { view(); sync(); }
+    if (fridge==='sync') await sync();
     if (fridge==='back') view();
-    if (fridge==='add') form();
+    if (fridge==='add' && ready) form();
     if (editStock) form(stock().find(item => item.id===editStock));
     if (finishStock) {
       const items = stock();
       const item = items.find(entry => entry.id===finishStock);
-      if (item && confirm('从冰箱移除「' + item.name + '」？') && persist(items.filter(entry=>entry.id!==finishStock))) view();
+      if (item && confirm('从冰箱移除「' + item.name + '」？') && await persist('/delete', {id:item.id, version:item.version})) view();
     }
   });
 
-  document.addEventListener('submit', event => {
+  document.addEventListener('submit', async event => {
     const form = event.target;
     if (form.id !== 'stock-form') return;
     event.preventDefault();
     const data = new FormData(form);
     const id = form.dataset.id || (Date.now().toString(36) + Math.random().toString(36).slice(2));
+    form.dataset.id = id;
     const name = data.get('name').trim();
     const amount = data.get('amount').trim();
     const storedOn = data.get('storedOn');
@@ -148,7 +213,11 @@
     const keepLegacy = previous && !previous.storedOn && storedOn === calendar.format(new Date());
     const dates = keepLegacy ? {until:previous.until} : {storedOn, until:estimate(name,storedOn).until};
     const item = {id, name, amount, ...dates};
-    if (persist([...items.filter(existing=>existing.id!==id),item])) view();
+    const submit = form.querySelector('button.primary-button');
+    submit.disabled = true;
+    const saved = await persist('/save', {...item, version:Number(form.dataset.version)});
+    submit.disabled = false;
+    if (saved && $('stock-form') === form) view();
   });
 
   function refresh() {
@@ -157,8 +226,10 @@
     window.updateShoppingFridge();
   }
   $('modal').addEventListener('close', () => {screen='';});
-  window.addEventListener('storage', event => {if (event.key===storageKey) refresh();});
-  document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
-  setInterval(() => {if (!document.hidden) refresh();}, 60000);
+  window.addEventListener('online', sync);
+  window.addEventListener('focus', sync);
+  document.addEventListener('visibilitychange', () => {if (!document.hidden) sync();});
+  setInterval(() => {if (!document.hidden) sync();}, 15000);
   updateSummary();
+  sync();
 })();
